@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALT Linux nftables — Справочник и конструктор правил</title>
+  <meta name="description" content="Минималистичный справочник и интерактивный конструктор правил nftables для ALT Linux (ПМ.04).">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="burger-btn" class="burger-btn" type="button" aria-label="Открыть меню навигации" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+        </span>
+        <span>nftables</span>
+        <span class="brand-badge">ALT Linux · ПМ.04</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="#builder" class="nav-top-link hide-sm">Конструктор</a>
+      <a href="#full-config" class="nav-top-link hide-sm">Конфиг</a>
+      <a href="#rules-table" class="nav-top-link hide-sm">Таблица</a>
+      <button id="theme-toggle" class="btn btn-sm" type="button" aria-label="Переключить тему">Тёмная</button>
+    </div>
+  </header>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+  <div class="layout">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Навигация по документации">
+      <div class="sidebar-search">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <input id="doc-search" class="search-input" type="search" placeholder="Поиск..." aria-label="Поиск по странице">
+          <button id="search-clear" class="search-clear" type="button" aria-label="Очистить поиск">✕</button>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <div class="nav-group-title">Конструктор</div>
+          <ul class="nav-list">
+            <li><a class="nav-link active" href="#builder">Параметры варианта</a></li>
+            <li><a class="nav-link" href="#packet-flow">Схема фильтрации</a></li>
+          </ul>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">Решение</div>
+          <ul class="nav-list">
+            <li><a class="nav-link" href="#step-1">1. Подготовка и политики</a></li>
+            <li><a class="nav-link" href="#step-2">2. Сервисы и ICMP</a></li>
+            <li><a class="nav-link" href="#step-3">3. Проверка и сохранение</a></li>
+            <li><a class="nav-link" href="#full-config">Конфиг целиком (.nft)</a></li>
+            <li><a class="nav-link" href="#rules-table">Таблица правил</a></li>
+          </ul>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-group-title">Материалы</div>
+          <ul class="nav-list">
+            <li><a class="nav-link" href="#variants">Примеры (Web / LDAP)</a></li>
+            <li><a class="nav-link" href="#cheatsheet">Выражения и порты</a></li>
+            <li><a class="nav-link" href="#troubleshooting">Ошибки и откат</a></li>
+            <li><a class="nav-link" href="#quiz">Тест и чек-лист</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div class="content">
+
+        <!-- Hero -->
+        <section class="hero">
+          <span class="hero-eyebrow"><span class="hero-dot"></span> ALT Linux · nftables · ПМ.04</span>
+          <h1>Межсетевой экран nftables</h1>
+          <p>
+            Конструктор правил под любой вариант модульного экзамена: политика <strong>policy drop</strong>, фильтрация по состояниям <code>ct state</code>,
+            сохранение в <code>/etc/nftables/nftables.nft</code>, проверка синтаксиса и готовая таблица принятых правил.
+          </p>
+          <div class="meta-grid">
+            <div class="meta-card">
+              <div class="meta-label">Объект</div>
+              <div class="meta-value" id="hero-target">Веб-сервер (ALT Linux)</div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Интерфейс</div>
+              <div class="meta-value" id="hero-iface">eth0</div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Сеть админ.</div>
+              <div class="meta-value" id="hero-subnet">192.168.10.0/24</div>
+            </div>
+            <div class="meta-card">
+              <div class="meta-label">Ping (ICMP)</div>
+              <div class="meta-value" id="hero-ping">192.168.10.5</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Search Status -->
+        <div id="search-status" class="search-status" role="status">
+          <span id="search-status-text"></span>
+          <button id="search-reset-btn" class="btn btn-sm" type="button">Сбросить</button>
+        </div>
+
+        <!-- Section: Interactive Builder -->
+        <section id="builder" class="doc-section">
+          <h2><span class="step-badge step-badge-green">LIVE</span> Конструктор варианта</h2>
+          <p>Выберите пресет или измените поля — все команды <code>nft</code>, конфиг <code>nftables.nft</code>, схема и таблица правил перестроятся сразу.</p>
+
+          <div class="builder-card">
+            <div class="preset-bar" role="group" aria-label="Готовые варианты заданий">
+              <button class="preset-btn active" type="button" data-preset="web">Веб-сервер (Пример 1)</button>
+              <button class="preset-btn" type="button" data-preset="ldap">LDAP (Пример 2)</button>
+              <button class="preset-btn" type="button" data-preset="db">PostgreSQL</button>
+              <button class="preset-btn" type="button" data-preset="dns">DNS</button>
+              <button class="preset-btn" type="button" data-preset="smb">Samba SMB</button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="cfg-target">Объект защиты</label>
+                <input id="cfg-target" class="form-input font-sans" type="text" value="Веб-сервер (ALT Linux)">
+              </div>
+              <div class="form-field">
+                <label for="cfg-iface">Интерфейс</label>
+                <input id="cfg-iface" class="form-input" type="text" value="eth0" placeholder="eth0 / ens33 / enp0s8">
+              </div>
+              <div class="form-field">
+                <label for="cfg-subnet">Сеть администрирования</label>
+                <input id="cfg-subnet" class="form-input" type="text" value="192.168.10.0/24" placeholder="192.168.10.0/24">
+              </div>
+              <div class="form-field">
+                <label for="cfg-ping">Хост для ICMP ping</label>
+                <input id="cfg-ping" class="form-input" type="text" value="192.168.10.5" placeholder="192.168.10.5">
+              </div>
+              <div class="form-field">
+                <label for="cfg-ssh-port">Порт SSH (TCP)</label>
+                <input id="cfg-ssh-port" class="form-input" type="text" value="22" placeholder="22">
+              </div>
+              <div class="form-field">
+                <label for="cfg-server-ip">IP сервера (для тестов)</label>
+                <input id="cfg-server-ip" class="form-input" type="text" value="192.168.10.10" placeholder="192.168.10.10">
+              </div>
+            </div>
+
+            <div class="options-row">
+              <label class="toggle-label">
+                <input id="opt-use-iface" type="checkbox" checked>
+                <span>Интерфейс <code>iifname "&lt;iface&gt;"</code></span>
+              </label>
+              <label class="toggle-label">
+                <input id="opt-drop-invalid" type="checkbox">
+                <span>Блокировать <code>invalid</code></span>
+              </label>
+              <label class="toggle-label">
+                <input id="opt-use-counter" type="checkbox" checked>
+                <span>Счётчики <code>counter</code></span>
+              </label>
+              <div class="state-switch">
+                <span>Семейство:</span>
+                <select id="opt-family" class="form-select" style="width:auto; padding:4px 8px;">
+                  <option value="inet">inet (IPv4 + IPv6)</option>
+                  <option value="ip">ip (только IPv4)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="services-header">
+              <h3>Сервисные порты (помимо SSH и ICMP)</h3>
+              <button id="add-service-btn" class="btn btn-sm btn-primary" type="button">+ Добавить</button>
+            </div>
+            <div id="service-list" class="service-list"></div>
+          </div>
+        </section>
+
+        <!-- Section: Packet Flow SVG -->
+        <section id="packet-flow" class="doc-section">
+          <h2><span class="step-badge">Схема</span> Прохождение пакета в chain input</h2>
+          <p>Правила в цепочке <code>input</code> таблицы <code id="svg-table-text">inet filter</code> проверяются сверху вниз до первого совпадения; всё остальное отбрасывается политикой <code>policy drop</code>.</p>
+          <div class="diagram-card">
+            <svg class="diagram-svg" viewBox="0 0 920 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Схема фильтрации пакетов в nftables">
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717a"></path>
+                </marker>
+                <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#4ade80"></path>
+                </marker>
+                <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"></path>
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="920" height="260" rx="10" fill="#09090b"></rect>
+
+              <rect x="20" y="86" width="128" height="72" rx="8" fill="#121215" stroke="#2e2e36" stroke-width="1.4"></rect>
+              <text x="84" y="112" text-anchor="middle" fill="#f4f4f5" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600">Входящий пакет</text>
+              <text id="svg-iface-label" x="84" y="131" text-anchor="middle" fill="#86efac" font-family="JetBrains Mono, monospace" font-size="10.5">iifname: eth0</text>
+              <text x="84" y="147" text-anchor="middle" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="9.5">hook input</text>
+
+              <line x1="148" y1="122" x2="182" y2="122" stroke="#71717a" stroke-width="1.6" marker-end="url(#arrow)"></line>
+
+              <rect x="188" y="72" width="166" height="100" rx="8" fill="#121215" stroke="#2e2e36" stroke-width="1.4"></rect>
+              <text x="271" y="95" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">1. База</text>
+              <text x="271" y="116" text-anchor="middle" fill="#f4f4f5" font-family="JetBrains Mono, monospace" font-size="10.5">iifname "lo" accept</text>
+              <text x="271" y="136" text-anchor="middle" fill="#f4f4f5" font-family="JetBrains Mono, monospace" font-size="10.5">established,related</text>
+              <text x="271" y="155" text-anchor="middle" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="9.5">ct state ответные</text>
+
+              <line x1="354" y1="122" x2="390" y2="122" stroke="#71717a" stroke-width="1.6" marker-end="url(#arrow)"></line>
+
+              <rect x="396" y="56" width="248" height="132" rx="8" fill="#121215" stroke="#2e2e36" stroke-width="1.4"></rect>
+              <text x="520" y="79" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600">2. Правила сервисов</text>
+              <text id="svg-ssh-label" x="520" y="103" text-anchor="middle" fill="#86efac" font-family="JetBrains Mono, monospace" font-size="10.5">SSH tcp/22 ← 192.168.10.0/24</text>
+              <text id="svg-srv-label" x="520" y="126" text-anchor="middle" fill="#93c5fd" font-family="JetBrains Mono, monospace" font-size="10.5">HTTP 80, HTTPS 443</text>
+              <text id="svg-icmp-label" x="520" y="149" text-anchor="middle" fill="#fde047" font-family="JetBrains Mono, monospace" font-size="10.5">ICMP ping ← 192.168.10.5</text>
+              <text x="520" y="172" text-anchor="middle" fill="#71717a" font-family="JetBrains Mono, monospace" font-size="9.5">совпадение → accept</text>
+
+              <path d="M 520 56 L 520 26 L 762 26 L 762 42" fill="none" stroke="#4ade80" stroke-width="1.6" marker-end="url(#arrow-green)"></path>
+              <text x="642" y="20" text-anchor="middle" fill="#4ade80" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600">MATCH</text>
+
+              <rect x="694" y="48" width="204" height="56" rx="8" fill="#0d1f16" stroke="#22c55e" stroke-width="1.4"></rect>
+              <text x="796" y="72" text-anchor="middle" fill="#4ade80" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">accept</text>
+              <text x="796" y="90" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="9.5">Передано сервису</text>
+
+              <line x1="644" y1="152" x2="688" y2="152" stroke="#f87171" stroke-width="1.6" marker-end="url(#arrow-red)"></line>
+
+              <rect x="694" y="124" width="204" height="60" rx="8" fill="#1f1012" stroke="#ef4444" stroke-width="1.4"></rect>
+              <text x="796" y="149" text-anchor="middle" fill="#f87171" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700">policy drop;</text>
+              <text x="796" y="168" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="9.5">Остальное отброшено</text>
+
+              <rect x="20" y="208" width="878" height="34" rx="6" fill="#121215" stroke="#232329" stroke-width="1"></rect>
+              <text id="svg-policy-bar" x="459" y="229" text-anchor="middle" fill="#a1a1aa" font-family="JetBrains Mono, monospace" font-size="10.5">
+                table inet filter:   input = drop   ·   forward = drop   ·   output = accept
+              </text>
+            </svg>
+            <div class="diagram-caption">Синхронизируется с конструктором выше</div>
+          </div>
+        </section>
+
+        <!-- Section: Step 1 -->
+        <section id="step-1" class="doc-section">
+          <h2><span class="step-badge">Пункт 1</span> Подготовка и базовая политика</h2>
+          <p>Проверка интерфейсов, пакета <code>nftables</code>, очистка набора правил, создание таблицы, базовых цепочек, <code>lo</code> и <code>ct state established,related</code>.</p>
+
+          <h3>1.1. Диагностика сети и пакета</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot"></span><span>ALT Linux · Проверка сети и nftables</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-step1-prep" data-lang="bash"></code></pre>
+          </div>
+
+          <div class="callout callout-danger">
+            <div class="callout-title">Работаете по SSH?</div>
+            <p>
+              При пошаговом вводе команд сначала создайте цепочку <code>input</code> с <code>policy accept;</code>, добавьте <code>ct state established,related</code> и правило для SSH,
+              и только затем переключите политику на <code>drop</code> — либо применяйте готовый файл <a href="#full-config"><code>/etc/nftables/nftables.nft</code></a> целиком (он загружается атомарно без разрыва сессии).
+            </p>
+          </div>
+
+          <h3>1.2. Очистка, политики по умолчанию и базовые разрешения</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot"></span><span>ALT Linux · Создание таблицы и базовых цепочек</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-step1-base" data-lang="bash"></code></pre>
+          </div>
+        </section>
+
+        <!-- Section: Step 2 -->
+        <section id="step-2" class="doc-section">
+          <h2><span class="step-badge">Пункт 2</span> Правила сервисов и ICMP</h2>
+          <p>Явное разрешение SSH, целевых портов сервиса и <code>icmp type echo-request</code> (ping) строго с заданных источников.</p>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot"></span><span id="code-step2-title">ALT Linux · Разрешающие правила nft</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-step2-rules" data-lang="bash"></code></pre>
+          </div>
+
+          <div class="callout">
+            <div class="callout-title">Почему для ping достаточно echo-request</div>
+            <p>
+              Входящий запрос (type 8) проходит через правило <code>icmp type echo-request accept</code> в цепочке <code>input</code>, а ответ <code>echo-reply</code> уходит через <code>output</code> с политикой <code>policy accept;</code>.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section: Step 3 -->
+        <section id="step-3" class="doc-section">
+          <h2><span class="step-badge">Пункт 3</span> Проверка, сохранение и автозапуск</h2>
+          <p>Контроль правил с дескрипторами (<code>handle</code>) и счётчиками, тестирование с разрешённого и запрещённого хостов, запись в <code>/etc/nftables/nftables.nft</code>.</p>
+
+          <h3>3.1. Просмотр активных правил</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot"></span><span>ALT Linux · Проверка активного ruleset</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-step3-list" data-lang="bash"></code></pre>
+          </div>
+
+          <h3>3.2. Тестирование с клиентских хостов</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot"></span><span>Клиенты · ping и проверка портов</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-step3-tests" data-lang="bash"></code></pre>
+          </div>
+
+          <h3>3.3. Сохранение и автозапуск службы</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot code-dot-green"></span><span>ALT Linux · /etc/nftables/nftables.nft и systemd</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-step3-save" data-lang="bash"></code></pre>
+          </div>
+        </section>
+
+        <!-- Section: Full Declarative Config -->
+        <section id="full-config" class="doc-section">
+          <h2><span class="step-badge step-badge-green">Конфиг</span> Готовый файл /etc/nftables/nftables.nft</h2>
+          <p>Декларативная запись целиком: проверка синтаксиса <code>nft -c -f</code> → атомарное применение → автозапуск службы. Безопасно при работе по SSH.</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot code-dot-green"></span><span id="full-config-title">ALT Linux · /etc/nftables/nftables.nft</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-full-config" data-lang="bash"></code></pre>
+          </div>
+        </section>
+
+        <!-- Section: Rules Table -->
+        <section id="rules-table" class="doc-section">
+          <h2><span class="step-badge step-badge-purple">Таблица</span> Принятые правила</h2>
+          <p>Готовая сводка для оформления 3-го пункта задания. Копируется в Markdown или напрямую в Word / Excel.</p>
+
+          <div class="table-toolbar">
+            <div style="font-size:12.5px; color:var(--text-muted);">
+              Записей: <strong id="rules-count" style="color:var(--text-primary);">0</strong>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="copy-md-table" class="btn btn-sm" type="button">Markdown</button>
+              <button id="copy-tsv-table" class="btn btn-sm btn-primary" type="button">Для Word / Excel</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="generated-rules-table">
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Цепочка</th>
+                  <th>Протокол</th>
+                  <th>Порт / Тип</th>
+                  <th>Источник</th>
+                  <th>Интерфейс</th>
+                  <th>Действие</th>
+                  <th>Комментарий</th>
+                </tr>
+              </thead>
+              <tbody id="rules-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section: Exam Variants -->
+        <section id="variants" class="doc-section">
+          <h2><span class="step-badge">Примеры</span> Типовые варианты</h2>
+          <p>Логика одинакова во всех билетах — отличаются интерфейс, подсеть администрирования, IP для ping и порты сервиса.</p>
+
+          <div class="variants-grid">
+            <div class="variant-card">
+              <div class="variant-card-header">
+                <h3>Вариант 1 · Веб-сервер</h3>
+                <span class="badge badge-chain">HTTP / HTTPS</span>
+              </div>
+              <div class="variant-meta">
+                <span>eth0</span>
+                <span>192.168.10.0/24</span>
+                <span>ping 192.168.10.5</span>
+              </div>
+              <ul class="variant-list">
+                <li><code>input drop</code>, <code>forward drop</code>, <code>output accept</code>.</li>
+                <li>SSH (<code>tcp/22</code>) — только из <code>192.168.10.0/24</code>.</li>
+                <li>HTTP (<code>80</code>), HTTPS (<code>443</code>) — из любых сетей.</li>
+                <li>ICMP <code>echo-request</code> — только с <code>192.168.10.5</code>.</li>
+              </ul>
+              <button class="btn btn-sm btn-primary load-preset-trigger" type="button" data-preset="web">Открыть в конструкторе</button>
+            </div>
+
+            <div class="variant-card">
+              <div class="variant-card-header">
+                <h3>Вариант 2 · Сервер LDAP</h3>
+                <span class="badge badge-chain">LDAP / LDAPS</span>
+              </div>
+              <div class="variant-meta">
+                <span>ens33</span>
+                <span>192.168.55.0/24</span>
+                <span>ping 192.168.55.20</span>
+              </div>
+              <ul class="variant-list">
+                <li><code>input drop</code>, <code>forward drop</code>, <code>output accept</code>.</li>
+                <li>SSH (<code>tcp/22</code>) — только из <code>192.168.55.0/24</code>.</li>
+                <li>LDAP (<code>389</code>), LDAPS (<code>636</code>) — только из <code>192.168.55.0/24</code>.</li>
+                <li>ICMP <code>echo-request</code> — только с <code>192.168.55.20</code>.</li>
+              </ul>
+              <button class="btn btn-sm btn-primary load-preset-trigger" type="button" data-preset="ldap">Открыть в конструкторе</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section: Cheatsheet -->
+        <section id="cheatsheet" class="doc-section">
+          <h2><span class="step-badge">Шпаргалка</span> Выражения nftables и порты</h2>
+
+          <h3>Основные команды и выражения nftables</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Элемент</th>
+                  <th>Назначение</th>
+                  <th>Пример</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>flush ruleset</code></td><td>Полностью очистить все таблицы и правила</td><td><code>nft flush ruleset</code></td></tr>
+                <tr><td><code>add table</code></td><td>Создать таблицу (<code>inet</code> — IPv4+IPv6, <code>ip</code> — IPv4)</td><td><code>nft add table inet filter</code></td></tr>
+                <tr><td><code>add chain</code></td><td>Создать цепочку с хуком и политикой по умолчанию</td><td><code>nft 'add chain inet filter input { type filter hook input priority filter; policy drop; }'</code></td></tr>
+                <tr><td><code>add rule</code> / <code>insert rule</code></td><td>Добавить в конец / вставить в начало цепочки</td><td><code>nft insert rule inet filter input iifname "lo" accept</code></td></tr>
+                <tr><td><code>delete rule ... handle</code></td><td>Удалить конкретное правило по номеру <code>handle</code></td><td><code>nft delete rule inet filter input handle 7</code></td></tr>
+                <tr><td><code>nft -a list ruleset</code></td><td>Показать все правила с номерами <code>handle</code> и счётчиками</td><td><code>nft -a list ruleset</code></td></tr>
+                <tr><td><code>nft -c -f</code></td><td>Проверить синтаксис файла без применения</td><td><code>nft -c -f /etc/nftables/nftables.nft</code></td></tr>
+                <tr><td><code>iifname</code> / <code>oifname</code></td><td>Входящий / исходящий сетевой интерфейс</td><td><code>iifname "eth0"</code>, <code>iifname "lo"</code></td></tr>
+                <tr><td><code>ip saddr</code> / <code>ip daddr</code></td><td>IP-адрес или подсеть источника / назначения</td><td><code>ip saddr 192.168.10.0/24</code></td></tr>
+                <tr><td><code>tcp dport</code> / <code>udp dport</code></td><td>Порт или набор портов назначения</td><td><code>tcp dport { 80, 443 }</code></td></tr>
+                <tr><td><code>ct state</code></td><td>Состояние соединения (conntrack)</td><td><code>ct state established,related accept</code></td></tr>
+                <tr><td><code>icmp type</code></td><td>Тип ICMP (ping — <code>echo-request</code>)</td><td><code>icmp type echo-request accept</code></td></tr>
+                <tr><td><code>counter</code></td><td>Включить счётчик пакетов и байтов для правила</td><td><code>tcp dport 22 counter accept</code></td></tr>
+                <tr><td><code>accept</code> / <code>drop</code> / <code>reject</code></td><td>Действие (verdict) над пакетом</td><td><code>policy drop;</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Типовые порты сервисов</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Сервис</th>
+                  <th>Порт</th>
+                  <th>Источник</th>
+                  <th>Проверка</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>SSH</td><td><code>tcp/22</code></td><td>Сеть админ.</td><td><code>nc -zv IP 22</code></td></tr>
+                <tr><td>HTTP / HTTPS</td><td><code>tcp/80, 443</code></td><td>Любые сети</td><td><code>curl -I http://IP</code></td></tr>
+                <tr><td>LDAP / LDAPS</td><td><code>tcp/389, 636</code></td><td>Сеть админ.</td><td><code>nc -zv IP 389 636</code></td></tr>
+                <tr><td>DNS</td><td><code>udp/53, tcp/53</code></td><td>Клиенты / любые</td><td><code>dig @IP example.com</code></td></tr>
+                <tr><td>PostgreSQL / MySQL</td><td><code>tcp/5432</code> / <code>3306</code></td><td>Сеть приложений</td><td><code>nc -zv IP 5432</code></td></tr>
+                <tr><td>SMB (Samba)</td><td><code>tcp/445, 139</code></td><td>Локальная сеть</td><td><code>nc -zv IP 445</code></td></tr>
+                <tr><td>ICMP (ping)</td><td><code>echo-request</code></td><td>Хост админа</td><td><code>ping -c 3 IP</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Section: Troubleshooting -->
+        <section id="troubleshooting" class="doc-section">
+          <h2><span class="step-badge">Ошибки</span> Исправление и откат</h2>
+
+          <div class="callout callout-warning">
+            <div class="callout-title">На чём чаще всего теряют баллы</div>
+            <ul>
+              <li>Забыли <code>iifname "lo" accept</code> или <code>ct state established,related accept</code> — сервер не получает ответы на собственные исходящие запросы.</li>
+              <li>Добавили <code>ip saddr</code> для публичных HTTP/HTTPS, хотя по условию доступ разрешён из любых сетей.</li>
+              <li>Сохранили <code>nft list ruleset &gt; /etc/nftables/nftables.nft</code> без строки <code>flush ruleset</code> в начале файла — при перезапуске службы правила дублируются.</li>
+              <li>Не проверили синтаксис через <code>nft -c -f</code> или не включили <code>systemctl enable --now nftables</code>.</li>
+              <li>На стенде осталась активна служба <code>iptables</code> — отключите её через <code>systemctl disable --now iptables</code>.</li>
+            </ul>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-lang"><span class="code-dot"></span><span>ALT Linux · Удаление правила по handle и полный сброс</span></div>
+              <button class="copy-btn" type="button">Копировать</button>
+            </div>
+            <pre class="code-pre"><code id="code-troubleshoot" data-lang="bash"># Посмотреть номера handle в цепочке input и удалить ошибочное правило
+nft -a list chain inet filter input
+nft delete rule inet filter input handle 7
+
+# Вставить правило в самое начало цепочки
+nft insert rule inet filter input iifname "lo" accept
+
+# Полный безопасный сброс всех правил
+nft flush ruleset
+
+# Отключить конфликтующий iptables (если включён)
+systemctl disable --now iptables</code></pre>
+          </div>
+        </section>
+
+        <!-- Section: Quiz & Checklist -->
+        <section id="quiz" class="doc-section">
+          <h2><span class="step-badge step-badge-purple">Проверка</span> Мини-тест и чек-лист</h2>
+
+          <div class="quiz-card">
+            <div class="quiz-header">
+              <div>
+                <strong>Самопроверка</strong>
+                <div style="font-size:12.5px; color:var(--text-muted);">5 вопросов по командам ALT Linux nftables</div>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="badge badge-chain" id="quiz-score">0 / 5</span>
+                <button id="quiz-reset-btn" class="btn btn-sm" type="button">Сбросить</button>
+              </div>
+            </div>
+            <div id="quiz-container"></div>
+          </div>
+
+          <h3>Чек-лист сдачи</h3>
+          <div class="progress-wrap">
+            <div class="progress-track">
+              <div id="checklist-progress" class="progress-fill"></div>
+            </div>
+            <span id="checklist-label" class="progress-label">0 / 6</span>
+            <button id="checklist-reset-btn" class="btn btn-sm" type="button">Сбросить</button>
+          </div>
+
+          <ul class="checklist" id="exam-checklist">
+            <li><input type="checkbox" id="chk-1"><label for="chk-1">Проверены интерфейсы (<code>ip -br a</code>), пакет <code>nftables</code> и очищены старые правила (<code>nft flush ruleset</code>).</label></li>
+            <li><input type="checkbox" id="chk-2"><label for="chk-2">Выставлены <code>input drop</code>, <code>forward drop</code>, <code>output accept</code>; разрешены <code>iifname "lo"</code> и <code>ct state established,related</code>.</label></li>
+            <li><input type="checkbox" id="chk-3"><label for="chk-3">Добавлены правила для SSH, сервисов и <code>icmp type echo-request</code> с нужных источников.</label></li>
+            <li><input type="checkbox" id="chk-4"><label for="chk-4">Проверены правила через <code>nft -a list ruleset</code> и доступ с разрешённого / запрещённого хостов.</label></li>
+            <li><input type="checkbox" id="chk-5"><label for="chk-5">Правила сохранены в <code>/etc/nftables/nftables.nft</code>, синтаксис проверен (<code>nft -c -f</code>), автозапуск <code>systemctl enable --now nftables</code> включён.</label></li>
+            <li><input type="checkbox" id="chk-6"><label for="chk-6">Оформлена таблица принятых правил (цепочка, протокол, порт, источник, действие).</label></li>
+          </ul>
+        </section>
+
+        <footer class="footer">
+          <span>ALT Linux nftables · ПМ.04</span>
+          <span>policy drop · ct state · /etc/nftables/nftables.nft</span>
+        </footer>
+
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
